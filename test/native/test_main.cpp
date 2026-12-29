@@ -2,6 +2,9 @@
 
 #include "test_framework.h"
 
+void runPalmQrTests(TestRunner& runner);
+void runPalmMotionTests(TestRunner& runner);
+void runPalmPocketTests(TestRunner& runner);
 void runAudioFeedbackTests(TestRunner& runner);
 void runBootDiagnosticsTests(TestRunner& runner);
 void runCoinTests(TestRunner& runner);
@@ -29,6 +32,9 @@ void runOfflineHexagramCodeTests(TestRunner& runner);
 
 int main() {
   TestRunner runner;
+  runPalmQrTests(runner);
+  runPalmMotionTests(runner);
+  runPalmPocketTests(runner);
   runAudioFeedbackTests(runner);
   runBootDiagnosticsTests(runner);
   runCoinTests(runner);

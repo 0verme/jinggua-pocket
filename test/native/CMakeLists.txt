@@ -18,6 +18,9 @@ add_executable(jinggua_native_tests
   test_history_index.cpp
   test_history_record.cpp
   test_imu.cpp
+  test_palm_motion.cpp
+  test_palm_qr.cpp
+  test_palm_pocket.cpp
   test_main.cpp
   test_microphone_research.cpp
   test_ordering.cpp
@@ -32,6 +35,10 @@ add_executable(jinggua_native_tests
   test_transform.cpp
   test_ui_layout.cpp
   test_yao.cpp
+  ../../src/palm/feedback.cpp
+  ../../src/palm/motion.cpp
+  ../../src/palm/qr.cpp
+  ../../src/palm/pocket.cpp
   ../../src/application/divination_session.cpp
   ../../src/application/input_event.cpp
   ../../src/application/power_hardware.cpp

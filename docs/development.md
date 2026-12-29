@@ -4,9 +4,11 @@
 
 [← 返回产品首页](../README.md) · [预览版快速开始](quick-start.md) · [发布记录](releases/v0.3.0.md)
 
-## 当前状态
+> V0.4 的默认环境 `m5stack-sticks3` 已切换为离线掌中版，详见[试烧指南](pocket-v04.md)。以下旧界面、配网、API 和 OTA 章节适用于 `m5stack-sticks3-connected`。
 
-- PlatformIO + Arduino Framework 工程已固定到 `m5stack-sticks3`。
+## 旧版联网构建
+
+- PlatformIO + Arduino Framework 联网工程使用 `m5stack-sticks3-connected`。
 - Button Mode 已实现：A 短按逐爻起卦；在 Casting/未完成结果页长按 A（约 1000 ms）可自动补齐 0～5 条剩余爻，动画逐次串行并在完成后进入本卦结果页；真机手感/显示验收待验。
 - 三枚铜钱、六爻、本卦、动爻、之卦和 64 卦基础映射已实现。
 - IMU Shake Mode 已启用：`ShakeDetector` 使用加速度/角速度阈值、释放门限、
@@ -157,9 +159,9 @@ python3 -m unittest discover -s test/python -p 'test_*.py'
 安装 PlatformIO 后执行：
 
 ```bash
-pio run -e m5stack-sticks3
+pio run -e m5stack-sticks3-connected
 python3 tools/check_ota_support.py
-pio run -e m5stack-sticks3 -t upload
+pio run -e m5stack-sticks3-connected -t upload
 pio device monitor -b 115200
 ```
 
@@ -175,14 +177,14 @@ pio device monitor -b 115200
 
 ```bash
 # macOS / Linux
-JINGGUA_WIFI_SSID="你的SSID" JINGGUA_WIFI_PASSWORD="你的密码" pio run -e m5stack-sticks3
+JINGGUA_WIFI_SSID="你的SSID" JINGGUA_WIFI_PASSWORD="你的密码" pio run -e m5stack-sticks3-connected
 
 # Windows (PowerShell)
 $env:JINGGUA_WIFI_SSID="你的SSID"
 $env:JINGGUA_WIFI_PASSWORD="你的密码"
 $env:JINGGUA_API_URL="https://your-jinggua-host.example/api/divinations"
 $env:JINGGUA_API_ROOT_CA="-----BEGIN CERTIFICATE-----..."
-pio run -e m5stack-sticks3
+pio run -e m5stack-sticks3-connected
 ```
 
 `tools/wifi_credentials.py` 注入 Wi-Fi 构建参数，`tools/api_config.py` 注入

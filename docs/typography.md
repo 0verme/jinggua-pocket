@@ -1,5 +1,9 @@
 # StickS3 字体与排版
 
+V0.4 沿用正文子集，标题、卦名和四位码另用 Noto Serif CJK SC Bold 20 px 子集。用 `python tools/palm_titles.py /path/to/NotoSerifCJK-Bold.ttc` 生成标题资源，变更后清理构建缓存。两种字库均用 VLW，字形授权见 [OFL](../assets/palm/OFL.txt)。
+
+## 早期版本选型
+
 StickS3 的目标画布是 **135×240 portrait**。Issue #4 的字体方案继续作为
 Pocket 的唯一中文字体：Noto Sans SC 可变字体的 **Medium（500）** 字重，以
 12 px 栅格化为 M5GFX VLW 格式。字号放大仍由同一个字体实例处理，避免不同
