@@ -14,6 +14,7 @@ constexpr float kQuietDps = 40.0F;
 constexpr float kDecayMs = 240.0F;
 constexpr float kGravityMs = 160.0F;
 constexpr float kSwingG = 0.23F;
+constexpr float kMinFollowThroughG = 0.12F;
 constexpr float kSwingDps = 92.0F;
 
 float magnitude(float x, float y, float z) noexcept {
@@ -26,14 +27,10 @@ float magnitude(float x, float y, float z) noexcept {
 // usually has just one reversal. Keep the original path for strong shakes.
 bool Motion::Swing::update(Vector value, float length, float threshold,
                            std::uint32_t now) noexcept {
-  const auto elapsed = now - at;
-  if (elapsed > 360U) count = 0;
+  if (!active(now)) count = 0;
   if (length < threshold) return false;
   const Vector unit{value.x / length, value.y / length, value.z / length};
-  if (count) {
-    const float dot = unit.x * last.x + unit.y * last.y + unit.z * last.z;
-    if (elapsed < 80U || dot > -0.5F) return false;
-  }
+  if (count && (now - at < 80U || unit.dot(last) > -0.5F)) return false;
   last = unit;
   at = now;
   return ++count >= 3;
@@ -87,7 +84,9 @@ MotionFrame Motion::update(std::uint32_t nowMs, bool enabled,
   const Vector a{sample->accelerationX, sample->accelerationY,
                  sample->accelerationZ};
   if (!haveSample_) baseline_ = a;
-  const Vector delta{a.x - baseline_.x, a.y - baseline_.y, a.z - baseline_.z};
+  const bool continuing = linear_.active(at);
+  if (!continuing) startGravity_ = baseline_;
+  const Vector delta = a - baseline_;
   const float swing = magnitude(delta.x, delta.y, delta.z);
   const float gain = static_cast<float>(dt) / (kGravityMs + static_cast<float>(dt));
   baseline_.x += gain * delta.x;
@@ -122,7 +121,13 @@ MotionFrame Motion::update(std::uint32_t nowMs, bool enabled,
     if (armed_ && !shaking_) {
       const Vector spin{sample->angularVelocityX, sample->angularVelocityY,
                         sample->angularVelocityZ};
-      lightSwing_ = linear_.update(delta, swing, kSwingG, at) ||
+      // A single lift can leave the filter lagging after braking. Count the
+      // third stroke only if acceleration relative to the initial gravity
+      // estimate also projects onto the new direction.
+      const bool followThrough =
+          !continuing || linear_.count != 2 ||
+          (a - startGravity_).dot(delta) >= kMinFollowThroughG * swing;
+      lightSwing_ = (followThrough && linear_.update(delta, swing, kSwingG, at)) ||
                     angular_.update(spin, dps, kSwingDps, at);
       shaking_ = lightSwing_;
     }

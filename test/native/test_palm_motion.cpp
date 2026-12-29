@@ -1,5 +1,6 @@
 #include "test_framework.h"
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 
@@ -145,6 +146,35 @@ void runPalmMotionTests(TestRunner& runner) {
     }
     EXPECT_EQ(runner, throws, 1U);
   }
+
+  // Accelerating, braking, then returning to rest is only one lift. The
+  // gravity filter is still recovering when the device reaches its stop.
+  for (bool smooth : {false, true}) {
+    for (float sign : {-1.F, 1.F}) {
+      motion.reset();
+      bool triggered = false;
+      for (unsigned t = 0; t <= 1600; t += 10) {
+        float z = 1.F;
+        if (smooth && t <= 600) {
+          z += sign * 0.534F * std::sin(6.2831853F * static_cast<float>(t) / 600.F);
+        } else if (!smooth && t > 0 && t <= 400) {
+          z += sign * (t <= 200 ? 0.51F : -0.51F);
+        }
+        const auto f = feed(motion, t, z);
+        if (f.shaking || f.landed) triggered = true;
+      }
+      EXPECT(runner, !triggered);
+    }
+  }
+
+  // A real third stroke can continue through the resting position.
+  motion.reset();
+  feed(motion, 0);
+  for (unsigned t = 10; t <= 400; t += 10) {
+    EXPECT(runner, !feed(motion, t, t <= 200 ? 1.51F : 0.49F).shaking);
+  }
+  EXPECT(runner, !feed(motion, 410).shaking);
+  EXPECT(runner, feed(motion, 440, 1.30F).shaking);
 
   // A gentle turn needs two reversals, even across the millis() wrap.
   motion.reset();

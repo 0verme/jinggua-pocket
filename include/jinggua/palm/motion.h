@@ -25,17 +25,23 @@ class Motion final {
  private:
   struct Vector {
     float x{0}, y{0}, z{0};
+
+    Vector operator-(Vector v) const noexcept { return {x - v.x, y - v.y, z - v.z}; }
+    float dot(Vector v) const noexcept { return x * v.x + y * v.y + z * v.z; }
   };
   struct Swing {
     Vector last{};
     std::uint32_t at{0};
     unsigned count{0};
+
+    bool active(std::uint32_t now) const noexcept { return count && now - at <= 360U; }
     bool update(Vector value, float length, float threshold,
                 std::uint32_t now) noexcept;
   };
   Swing linear_{};
   Swing angular_{};
   Vector baseline_{};
+  Vector startGravity_{};
   bool armed_{false};
   bool lightSwing_{false};
   bool haveSample_{false};
