@@ -12,12 +12,32 @@ constexpr hardware::ShakeDetectorConfig kThresholds{};
 constexpr float kQuietG = 0.16F;
 constexpr float kQuietDps = 40.0F;
 constexpr float kDecayMs = 240.0F;
+constexpr float kGravityMs = 160.0F;
+constexpr float kSwingG = 0.23F;
+constexpr float kSwingDps = 92.0F;
 
 float magnitude(float x, float y, float z) noexcept {
   return std::sqrt(x * x + y * y + z * z);
 }
 
 }  // namespace
+
+// A light shake must reverse direction twice. A single lift and stop
+// usually has just one reversal. Keep the original path for strong shakes.
+bool Motion::Swing::update(Vector value, float length, float threshold,
+                           std::uint32_t now) noexcept {
+  const auto elapsed = now - at;
+  if (elapsed > 360U) count = 0;
+  if (length < threshold) return false;
+  const Vector unit{value.x / length, value.y / length, value.z / length};
+  if (count) {
+    const float dot = unit.x * last.x + unit.y * last.y + unit.z * last.z;
+    if (elapsed < 80U || dot > -0.5F) return false;
+  }
+  last = unit;
+  at = now;
+  return ++count >= 3;
+}
 
 void Motion::reset() noexcept {
   *this = Motion{};
@@ -62,6 +82,17 @@ MotionFrame Motion::update(std::uint32_t nowMs, bool enabled,
     reset();
     return {};
   }
+  // Estimate slowly changing gravity so horizontal strokes count even
+  // when total acceleration stays near 1 g.
+  const Vector a{sample->accelerationX, sample->accelerationY,
+                 sample->accelerationZ};
+  if (!haveSample_) baseline_ = a;
+  const Vector delta{a.x - baseline_.x, a.y - baseline_.y, a.z - baseline_.z};
+  const float swing = magnitude(delta.x, delta.y, delta.z);
+  const float gain = static_cast<float>(dt) / (kGravityMs + static_cast<float>(dt));
+  baseline_.x += gain * delta.x;
+  baseline_.y += gain * delta.y;
+  baseline_.z += gain * delta.z;
   haveSample_ = true;
   sampledAt_ = at;
   const auto acceleration = std::abs(g - 1.0F);
@@ -87,10 +118,21 @@ MotionFrame Motion::update(std::uint32_t nowMs, bool enabled,
         shaking_ = true;
       }
     }
+    if (acceleration <= kQuietG && dps <= kQuietDps) armed_ = true;
+    if (armed_ && !shaking_) {
+      const Vector spin{sample->angularVelocityX, sample->angularVelocityY,
+                        sample->angularVelocityZ};
+      lightSwing_ = linear_.update(delta, swing, kSwingG, at) ||
+                    angular_.update(spin, dps, kSwingDps, at);
+      shaking_ = lightSwing_;
+    }
     if (!shaking_) return {};
   }
 
-  const bool still = acceleration <= kQuietG && dps <= kQuietDps;
+  // A horizontal shake may stay near 1 g while the user is still moving.
+  // Keep the original settling rule for gestures from the strong-peak path.
+  const float movement = lightSwing_ ? std::max(acceleration, swing) : acceleration;
+  const bool still = movement <= kQuietG && dps <= kQuietDps;
   if (still && !settling_) quietSince_ = at;
   settling_ = still;
   if (settling_ && at - quietSince_ >= kSettleMs) {
@@ -100,7 +142,7 @@ MotionFrame Motion::update(std::uint32_t nowMs, bool enabled,
 
   // Fast attack, time-based release across the troughs of a real shake.
   const float intensity =
-      still ? 0.0F : std::max(acceleration / 1.5F, dps / 450.0F);
+      still ? 0.0F : std::max(movement / 0.72F, dps / 250.0F);
   const float decay = static_cast<float>(dt) / kDecayMs;
   power_ = std::clamp(std::max(intensity, power_ - decay), 0.0F, 1.0F);
   return {true, false, power_};

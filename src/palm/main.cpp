@@ -147,6 +147,7 @@ void setup() {
   power.begin(millis());
   redraw(millis(), 0);
   hardware::verifyPendingFirmwareBoot(true);
+  Serial.printf("[Pocket] IMU=%s\n", M5.Imu.isEnabled() ? "detected" : "unavailable");
 }
 
 void loop() {

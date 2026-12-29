@@ -120,6 +120,85 @@ void runPalmMotionTests(TestRunner& runner) {
   }
   EXPECT(runner, feed(motion, nearWrap + 520).landed);
 
+  // Test each axis. Horizontal strokes keep the total close to 1 g
+  // and must not start the settling timer while motion continues.
+  for (unsigned axis = 0; axis < 3; ++axis) {
+    motion.reset();
+    feed(motion, 0);
+    for (unsigned t = 10; t <= 1210; t += 10) {
+      const float value = ((t / 150U) % 2U == 0U ? 0.34F : -0.34F);
+      ImuSample s{0, 0, 1, 0, 0, 0, t};
+      if (axis == 0) s.accelerationX = value;
+      if (axis == 1) s.accelerationY = value;
+      if (axis == 2) s.accelerationZ += value;
+      const auto f = motion.update(t, true, &s);
+      EXPECT(runner, !f.landed);
+      if (t < 300) EXPECT(runner, !f.shaking);
+      if (t >= 300) EXPECT(runner, f.shaking);
+    }
+    unsigned throws = 0;
+    for (unsigned t = 1220; t <= 2100; t += 10) {
+      if (feed(motion, t).landed) {
+        EXPECT(runner, t >= 1620);
+        ++throws;
+      }
+    }
+    EXPECT_EQ(runner, throws, 1U);
+  }
+
+  // A gentle turn needs two reversals, even across the millis() wrap.
+  motion.reset();
+  feed(motion, nearWrap);
+  EXPECT(runner, !feed(motion, nearWrap + 50, 1, 110).shaking);
+  EXPECT(runner, !feed(motion, nearWrap + 165, 1, -110).shaking);
+  const auto gentle = feed(motion, nearWrap + 280, 1, 110);
+  EXPECT(runner, gentle.shaking && !gentle.landed && gentle.power >= 0.4F);
+
+  // Keep sampling while waiting so timeout is independent of the 150 ms
+  // missing-sample guard. Only the middle stroke changes timing.
+  const auto reverses = [](unsigned gap) {
+    Motion m;
+    feed(m, 0);
+    feed(m, 10, 1, 110);
+    for (unsigned t = 100; t < gap; t += 100) feed(m, 10 + t);
+    feed(m, 10 + gap, 1, -110);
+    return feed(m, 110 + gap, 1, 110).shaking;
+  };
+  EXPECT(runner, !reverses(79));
+  EXPECT(runner, reverses(80));
+  EXPECT(runner, reverses(360));
+  EXPECT(runner, !reverses(361));
+
+  // Motion on a perpendicular axis is not a reversal. One direction
+  // from the accelerometer cannot complete two from the gyroscope.
+  motion.reset();
+  feed(motion, 0);
+  feed(motion, 100, 1, 110);
+  const ImuSample perpendicular{0, 0, 1, 110, 0, 0, 200};
+  EXPECT(runner, !motion.update(200, true, &perpendicular).shaking);
+  EXPECT(runner, !feed(motion, 300, 1, -110).shaking);
+  EXPECT(runner, !feed(motion, 400, 1.34F).shaking);
+  EXPECT(runner, feed(motion, 500, 1, 110).shaking);
+
+  // One reversal, even with sustained rotation, is not a light shake.
+  motion.reset();
+  feed(motion, 0);
+  for (unsigned t = 20; t <= 800; t += 20) {
+    EXPECT(runner, !feed(motion, t, 1, t < 400 ? 125.F : -125.F).shaking);
+  }
+  for (unsigned t = 820; t <= 1300; t += 20) {
+    EXPECT(runner, !feed(motion, t).landed);
+  }
+  // Preserve the sample-gap and button protections for partial light shakes.
+  EXPECT(runner, !feed(motion, 1340, 1, 110).shaking);
+  EXPECT(runner, !feed(motion, 1440, 1, -110).shaking);
+  EXPECT(runner, !feed(motion, 1610, 1, 110).shaking);
+  feed(motion, 1700);
+  feed(motion, 1800, 1, -110);
+  feed(motion, 1900, 1, 110);
+  EXPECT(runner, !motion.update(1950, false, nullptr).shaking);
+  EXPECT(runner, !feed(motion, 2000, 1, -110).shaking);
+
   // No speaker on the host: audio stays optional and calls are safe.
   jinggua::palm::Feedback fx;
   EXPECT(runner, !fx.begin());

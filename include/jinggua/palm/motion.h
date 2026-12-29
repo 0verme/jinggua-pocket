@@ -23,6 +23,21 @@ class Motion final {
   static constexpr std::uint32_t kMaxGapMs = 150;
 
  private:
+  struct Vector {
+    float x{0}, y{0}, z{0};
+  };
+  struct Swing {
+    Vector last{};
+    std::uint32_t at{0};
+    unsigned count{0};
+    bool update(Vector value, float length, float threshold,
+                std::uint32_t now) noexcept;
+  };
+  Swing linear_{};
+  Swing angular_{};
+  Vector baseline_{};
+  bool armed_{false};
+  bool lightSwing_{false};
   bool haveSample_{false};
   bool candidate_{false};
   bool released_{false};
