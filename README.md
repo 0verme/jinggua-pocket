@@ -6,7 +6,7 @@
 
 *A pocket-sized I Ching casting device. Shake, cast, and reflect — offline first.*
 
-[**体验静卦网页版**](https://gua.overme.cn/) · [**下载预览固件**](https://github.com/0verme/jinggua-pocket/releases/tag/v0.3.0) · [**了解如何烧录**](docs/quick-start.md)
+[**体验静卦网页版**](https://jinggua.app/) · [**下载预览固件**](https://github.com/0verme/jinggua-pocket/releases/tag/v0.3.0) · [**了解如何烧录**](docs/quick-start.md)
 
 <!-- README_MEDIA:HERO_START -->
 
@@ -65,7 +65,7 @@
 **Pocket 负责起卦，Web 提供更完整的阅读体验。**
 
 - **掌中版**：专注实体输入、本地六爻计算、简洁结果和离线历史。
-- **[静卦网页版](https://gua.overme.cn/)**：提供更适合手机与桌面阅读的起卦、解卦体验。
+- **[静卦网页版](https://jinggua.app/)**：提供更适合手机与桌面阅读的起卦、解卦体验。
 - **联动方向**：设备已具备用户主动上传结果的基础软件能力；正式配网、设备绑定、二维码和历史自动同步**尚未交付**。离线卦象码与网页查询体验请以各自版本的实际支持情况为准。
 
 两个项目分别维护：[JingGua Web 源码](https://github.com/0verme/jinggua) · [JingGua Pocket 源码](https://github.com/0verme/jinggua-pocket)。
